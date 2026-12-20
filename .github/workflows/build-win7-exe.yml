@@ -27,8 +27,12 @@ jobs:
       - name: Download v1.1.0 release patch payload
         shell: pwsh
         run: |
-          $release = Invoke-RestMethod -Uri "https://github.com"
+          $headers = @{ "User-Agent" = "GitHub-Actions-Builder" }
+          $release = Invoke-RestMethod -Uri "https://github.com" -Headers $headers
           $zipAsset = $release.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+          if (-not $zipAsset) {
+            throw "Could not find a .zip asset in the latest release."
+          }
           Invoke-WebRequest -Uri $zipAsset.browser_download_url -OutFile "patch.zip"
           Expand-Archive -Path "patch.zip" -DestinationPath "patch_dist"
 
