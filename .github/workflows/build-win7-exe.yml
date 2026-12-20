@@ -26,15 +26,19 @@ jobs:
 
       - name: Download v1.1.0 release patch payload
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $headers = @{ "User-Agent" = "GitHub-Actions-Builder" }
-          $release = Invoke-RestMethod -Uri "https://github.com" -Headers $headers
-          $zipAsset = $release.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
-          if (-not $zipAsset) {
-            throw "Could not find a .zip asset in the latest release."
+          gh release download v1.1.0 --repo grzebla/blues-brothers-dos-smooth-scroll --pattern "*.zip" --dir .
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "v1.1.0 tag not matched, falling back to latest release..."
+            gh release download --repo grzebla/blues-brothers-dos-smooth-scroll --pattern "*.zip" --dir .
           }
-          Invoke-WebRequest -Uri $zipAsset.browser_download_url -OutFile "patch.zip"
-          Expand-Archive -Path "patch.zip" -DestinationPath "patch_dist"
+          $zipFile = Get-ChildItem -Filter "*.zip" | Select-Object -First 1
+          if (-not $zipFile) {
+            throw "No .zip file was downloaded from the release."
+          }
+          Expand-Archive -Path $zipFile.FullName -DestinationPath "patch_dist"
 
       - name: Generate GUI wrapper & build Win7 EXE
         shell: pwsh
